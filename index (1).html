@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuraMax — Интерактивный тест</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        aura: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            300: '#6ee7b7',
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Плавная прокрутка и скрытие полосы прокрутки для табов */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .gold-gradient {
+            background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 50%, #d97706 100%);
+        }
+        @keyframes pulseRing {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+            70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        .dot-active {
+            animation: pulseRing 1.8s infinite;
+        }
+    </style>
+</head>
+<body class="bg-aura-50 text-slate-800 min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- Верхняя фиксированная шапка (скрыта на стартовом экране) -->
+    <header id="app-header" class="hidden sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-aura-100 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Логотип AuraMax -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-aura-500 to-aura-700 flex items-center justify-center text-white shadow-md shadow-aura-500/20">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight text-slate-900 leading-none">Aura<span class="text-aura-600">Max</span></h1>
+                    <p id="header-subtitle" class="text-xs text-slate-500 font-medium mt-0.5">Тест по английскому • 17 разделов</p>
+                </div>
+            </div>
+
+            <!-- Язык, таймер и кнопка Финиш/Заново -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="inline-flex rounded-xl border border-aura-200 bg-aura-50 p-0.5 text-xs font-bold">
+                    <button type="button" data-lang-btn="ru" onclick="setLanguage('ru')" class="px-2.5 py-1.5 rounded-lg transition cursor-pointer">RU</button>
+                    <button type="button" data-lang-btn="uz" onclick="setLanguage('uz')" class="px-2.5 py-1.5 rounded-lg transition cursor-pointer">UZ</button>
+                </div>
+
+                <div id="timer-box" class="flex items-center gap-2 bg-aura-50 border border-aura-200 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-aura-800 font-bold text-sm sm:text-base shadow-inner">
+                    <svg class="w-4 h-4 sm:w-5 sm:h-5 text-aura-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
+                    </svg>
+                    <span id="timer-display">60:00</span>
+                </div>
+
+                <button id="restart-header-btn" onclick="restartTest()" class="hidden bg-slate-800 hover:bg-slate-900 active:scale-95 text-white font-semibold px-4 sm:px-5 py-2 rounded-xl shadow-md transition text-sm sm:text-base cursor-pointer">
+                    Пройти заново
+                </button>
+            </div>
+        </div>
+
+        <!-- Прогресс-бар -->
+        <div class="w-full h-1.5 bg-aura-100 overflow-hidden">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-aura-400 to-aura-600 transition-all duration-300" style="width: 5.88%"></div>
+        </div>
+    </header>
+
+    <!-- Стартовый экран -->
+    <section id="start-screen" class="flex-1 flex items-center justify-center px-4 py-10">
+        <div class="max-w-2xl w-full bg-white rounded-3xl border border-aura-100 shadow-xl shadow-aura-900/5 p-6 sm:p-10 text-center fade-in">
+            <!-- Выбор языка на стартовом экране -->
+            <div class="flex justify-center mb-6">
+                <div class="inline-flex rounded-2xl border border-aura-200 bg-aura-50 p-1 text-sm font-bold shadow-inner">
+                    <button type="button" data-lang-btn="ru" onclick="setLanguage('ru')" class="px-4 py-2 rounded-xl transition cursor-pointer">Русский</button>
+                    <button type="button" data-lang-btn="uz" onclick="setLanguage('uz')" class="px-4 py-2 rounded-xl transition cursor-pointer">O'zbekcha</button>
+                </div>
+            </div>
+
+            <!-- Логотип -->
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-aura-500 to-aura-700 flex items-center justify-center text-white shadow-lg shadow-aura-500/30 mb-4">
+                <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+
+            <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900">Aura<span class="text-aura-600">Max</span></h1>
+            <p id="start-subtitle" class="text-slate-600 text-base sm:text-lg font-medium mt-2 mb-8">Итоговый тест по английскому языку • 17 разделов</p>
+
+            <!-- Правила теста -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left mb-8">
+                <div class="flex items-start gap-3 p-4 rounded-2xl bg-aura-50/80 border border-aura-100">
+                    <div class="w-9 h-9 rounded-xl bg-white text-aura-600 flex items-center justify-center shadow-sm flex-shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div id="rule-timer-title" class="font-bold text-slate-900 text-sm">Время: 60 минут</div>
+                        <div id="rule-timer-desc" class="text-xs text-slate-600 mt-0.5">Таймер запустится после нажатия кнопки «Начать».</div>
+                    </div>
+                </div>
+
+                <div class="flex items-start gap-3 p-4 rounded-2xl bg-aura-50/80 border border-aura-100">
+                    <div class="w-9 h-9 rounded-xl bg-white text-aura-600 flex items-center justify-center shadow-sm flex-shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div id="rule-order-title" class="font-bold text-slate-900 text-sm">17 разделов по порядку</div>
+                        <div id="rule-order-desc" class="text-xs text-slate-600 mt-0.5">Переход только вперёд кнопкой «Далее».</div>
+                    </div>
+                </div>
+
+                <div class="sm:col-span-2 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                    <div id="rule-score-title" class="font-bold text-slate-900 text-sm mb-2.5">Система оценки (проходной балл — 60%):</div>
+                    <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                        <span id="rule-gold" class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 border border-amber-200">80–100%: Золотой (Отлично)</span>
+                        <span id="rule-green" class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200">60–79%: Зелёный (Пройден)</span>
+                        <span id="rule-red" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-800 border border-rose-200">Менее 60%: Красный (Не прошёл)</span>
+                    </div>
+                </div>
+            </div>
+
+            <button id="start-btn" onclick="startTest()" class="w-full sm:w-auto min-w-[240px] bg-gradient-to-r from-aura-600 to-aura-500 hover:from-aura-700 hover:to-aura-600 active:scale-95 text-white font-extrabold text-lg px-10 py-4 rounded-2xl shadow-lg shadow-aura-600/30 transition cursor-pointer">
+                Начать
+            </button>
+        </div>
+    </section>
+
+    <!-- Основной контейнер теста (скрыт до нажатия «Начать») -->
+    <main id="test-main" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- Блок результатов (появляется после Финиша) -->
+        <section id="result-banner" class="hidden mb-6 rounded-2xl p-6 sm:p-8 text-white shadow-xl fade-in">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="text-center md:text-left">
+                    <span id="result-badge" class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-bold uppercase tracking-wider mb-2">Результат теста</span>
+                    <h2 id="result-title" class="text-2xl sm:text-3xl font-extrabold mb-2">Тест завершён!</h2>
+                    <p id="result-subtitle" class="text-white/90 text-sm sm:text-base max-w-xl">Ниже вы можете посмотреть подробный разбор каждого вопроса во всех 17 разделах.</p>
+                </div>
+                <div class="flex items-center gap-5 bg-white/15 backdrop-blur-sm px-6 py-4 rounded-2xl border border-white/25">
+                    <div class="text-center">
+                        <div id="result-percent" class="text-4xl sm:text-5xl font-extrabold leading-none">0%</div>
+                        <div id="result-points" class="text-xs sm:text-sm font-medium text-white/90 mt-1.5">0 / 0 баллов</div>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 pt-5 border-t border-white/20 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap gap-3 text-xs sm:text-sm font-medium">
+                    <span id="legend-gold" class="flex items-center gap-1.5 bg-white/20 px-3 py-1 rounded-lg">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-300"></span> 80–100%: Золотой (Отлично)
+                    </span>
+                    <span id="legend-green" class="flex items-center gap-1.5 bg-white/20 px-3 py-1 rounded-lg">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-300"></span> 60–79%: Зелёный (Пройден)
+                    </span>
+                    <span id="legend-red" class="flex items-center gap-1.5 bg-white/20 px-3 py-1 rounded-lg">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-300"></span> &lt; 60%: Красный (Не прошёл)
+                    </span>
+                </div>
+                <button id="restart-banner-btn" onclick="restartTest()" class="bg-white text-slate-900 hover:bg-slate-100 font-bold px-5 py-2.5 rounded-xl shadow transition text-sm cursor-pointer">
+                    Пройти заново
+                </button>
+            </div>
+        </section>
+
+        <!-- Верхняя полоса из 17 НЕкликабельных кругляшков -->
+        <div class="bg-white rounded-2xl border border-aura-100 p-4 shadow-sm mb-6">
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <span id="dots-label" class="text-xs font-bold uppercase tracking-wider text-slate-500">Прогресс (17 разделов)</span>
+                <span id="section-indicator" class="text-xs font-semibold text-aura-700 bg-aura-50 px-2.5 py-1 rounded-lg">Раздел 1 из 17</span>
+            </div>
+            <div id="section-dots" class="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar py-2 px-1" aria-label="Прогресс разделов">
+            </div>
+        </div>
+
+        <div id="sections-container"></div>
+
+        <!-- Нижняя навигация (Назад / Далее / Финиш) -->
+        <div id="bottom-nav" class="mt-6 flex items-center justify-between gap-4">
+            <button id="prev-btn" onclick="prevSection()" class="hidden items-center gap-2 bg-white hover:bg-aura-50 active:scale-95 text-aura-800 border border-aura-200 font-semibold px-6 py-3.5 rounded-xl shadow-sm transition cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                </svg>
+                <span id="prev-btn-text">Назад</span>
+            </button>
+
+            <div class="flex items-center gap-3 ml-auto">
+                <button id="next-btn" onclick="nextSection()" class="flex items-center gap-2 bg-aura-600 hover:bg-aura-700 active:scale-95 text-white font-semibold px-7 py-3.5 rounded-xl shadow-md shadow-aura-600/20 transition cursor-pointer">
+                    <span id="next-btn-text">Далее</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </button>
+
+                <button id="bottom-finish-btn" onclick="openFinishModal()" class="hidden items-center gap-2 bg-aura-600 hover:bg-aura-700 active:scale-95 text-white font-semibold px-7 py-3.5 rounded-xl shadow-md shadow-aura-600/20 transition cursor-pointer">
+                    <span id="bottom-finish-text">Финиш</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Модальное окно подтверждения завершения -->
+    <div id="finish-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-aura-100 fade-in">
+            <div class="w-12 h-12 rounded-2xl bg-aura-100 text-aura-700 flex items-center justify-center mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </div>
+            <h3 id="modal-title" class="text-xl font-bold text-slate-900 mb-2">Завершить тест AuraMax?</h3>
+            <p id="modal-desc" class="text-slate-600 text-sm mb-6">После нажатия «Да, завершить» таймер остановится, и вы сразу увидите итоговый процент и подробный разбор всех правильных и неправильных ответов.</p>
+            <div class="flex items-center justify-end gap-3">
+                <button id="modal-cancel-btn" onclick="closeFinishModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition cursor-pointer">
+                    Вернуться к тесту
+                </button>
+                <button id="modal-confirm-btn" onclick="finishTest()" class="px-5 py-2.5 rounded-xl bg-aura-600 hover:bg-aura-700 text-white font-semibold text-sm shadow-md shadow-aura-600/20 transition cursor-pointer">
+                    Да, завершить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Словарь локализации интерфейса (RU / UZ)
+        const i18n = {
+            ru: {
+                headerSubtitle: "Тест по английскому • 17 разделов",
+                startSubtitle: "Итоговый тест по английскому языку • 17 разделов",
+                ruleTimerTitle: "Время: 60 минут",
+                ruleTimerDesc: "Таймер запустится после нажатия кнопки «Начать».",
+                ruleOrderTitle: "17 разделов по порядку",
+                ruleOrderDesc: "Переход только вперёд кнопкой «Далее».",
+                ruleScoreTitle: "Система оценки (проходной балл — 60%):",
+                ruleGold: "80–100%: Золотой (Отлично)",
+                ruleGreen: "60–79%: Зелёный (Пройден)",
+                ruleRed: "Менее 60%: Красный (Не прошёл)",
+                startBtn: "Начать",
+                dotsLabel: "Прогресс (17 разделов)",
+                sectionIndicator: (cur, total) => `Раздел ${cur} из ${total}`,
+                prevBtn: "Назад",
+                nextBtn: "Далее",
+                finishBtn: "Финиш",
+                restartBtn: "Пройти заново",
+                modalTitle: "Завершить тест AuraMax?",
+                modalDesc: "После нажатия «Да, завершить» таймер остановится, и вы сразу увидите итоговый процент и подробный разбор всех правильных и неправильных ответов.",
+                modalCancel: "Вернуться к тесту",
+                modalConfirm: "Да, завершить",
+                resultSubtitle: "Ниже вы можете посмотреть подробный разбор каждого вопроса во всех 17 разделах.",
+                pointsText: (e, t) => `${e} / ${t} баллов`,
+                badgeGold: "Золотой уровень • 80–100%",
+                titleGold: "Отлично! Тест пройден",
+                badgeGreen: "Зелёный уровень • 60–79%",
+                titleGreen: "Тест пройден!",
+                badgeRed: "Красный уровень • менее 60%",
+                titleRed: "Не прошёл",
+                legendGold: "80–100%: Золотой (Отлично)",
+                legendGreen: "60–79%: Зелёный (Пройден)",
+                legendRed: "< 60%: Красный (Не прошёл)",
+                chooseOption: "— выберите —",
+                placeholderVerb: "глагол...",
+                placeholderAnswer: "Введите ответ",
+                placeholderSentence: "Введите исправленное предложение...",
+                wordCountLabel: "Количество слов:",
+                wordCountGoal: "Цель: ~50 слов (от 30 слов — полный балл)",
+                fbCorrect: "✓ Правильно",
+                fbWrong: (ans) => `✗ Неправильно. Правильный ответ: ${ans}`,
+                fbInlineOk: "✓ Верно",
+                fbInlineWrong: (ans) => `✗ Верно: ${ans}`,
+                fbWritingOk: (ref) => `✓ Засчитано. Эталонный вариант: ${ref}`,
+                fbWritingEmpty: (ref) => `✗ Не заполнено. Эталонный вариант: ${ref}`,
+                fbEssayFull: (w, p, m) => `✓ Отлично! Написано слов: ${w}. Начислено ${p} / ${m} баллов.`,
+                fbEssayPart: (w, p, m) => `Частичный балл: написано слов: ${w}. Начислено ${p} / ${m} баллов (для полного балла нужно от 30 слов).`,
+                fbEssayZero: (w, m) => `✗ Не выполнено. Написано слов: ${w}. Начислено 0 / ${m} баллов.`
+            },
+            uz: {
+                headerSubtitle: "Ingliz tili testi • 17 bo'lim",
+                startSubtitle: "Ingliz tilidan yakuniy test • 17 bo'lim",
+                ruleTimerTitle: "Vaqt: 60 daqiqa",
+                ruleTimerDesc: "Taymer «Boshlash» tugmasi bosilgandan so'ng ishga tushadi.",
+                ruleOrderTitle: "17 bo'lim ketma-ket",
+                ruleOrderDesc: "Keyingi bo'limga faqat «Keyingisi» tugmasi orqali o'tiladi.",
+                ruleScoreTitle: "Baholash tizimi (o'tish bali — 60%):",
+                ruleGold: "80–100%: Oltin (A'lo)",
+                ruleGreen: "60–79%: Yashil (O'tdi)",
+                ruleRed: "60% dan kam: Qizil (O'ta olmadi)",
+                startBtn: "Boshlash",
+                dotsLabel: "Jarayon (17 bo'lim)",
+                sectionIndicator: (cur, total) => `${cur}-bo'lim / ${total}`,
+                prevBtn: "Orqaga",
+                nextBtn: "Keyingisi",
+                finishBtn: "Yakunlash",
+                restartBtn: "Qaytadan boshlash",
+                modalTitle: "AuraMax testini yakunlaysizmi?",
+                modalDesc: "«Ha, yakunlash» tugmasini bosganingizdan so'ng taymer to'xtaydi va siz darhol umumiy foiz hamda barcha to'g'ri va noto'g'ri javoblar tahlilini ko'rasiz.",
+                modalCancel: "Testga qaytish",
+                modalConfirm: "Ha, yakunlash",
+                resultSubtitle: "Quyida barcha 17 bo'limdagi har bir savolning batafsil tahlilini ko'rishingiz mumkin.",
+                pointsText: (e, t) => `${e} / ${t} ball`,
+                badgeGold: "Oltin daraja • 80–100%",
+                titleGold: "A'lo! Testdan o'tdingiz",
+                badgeGreen: "Yashil daraja • 60–79%",
+                titleGreen: "Testdan o'tdingiz!",
+                badgeRed: "Qizil daraja • 60% dan kam",
+                titleRed: "O'ta olmadingiz",
+                legendGold: "80–100%: Oltin (A'lo)",
+                legendGreen: "60–79%: Yashil (O'tdi)",
+                legendRed: "< 60%: Qizil (O'ta olmadi)",
+                chooseOption: "— tanlang —",
+                placeholderVerb: "fe'l...",
+                placeholderAnswer: "Javobni kiriting",
+                placeholderSentence: "To'g'rilangan gapni kiriting...",
+                wordCountLabel: "So'zlar soni:",
+                wordCountGoal: "Maqsad: ~50 so'z (30 so'zdan boshlab — to'liq ball)",
+                fbCorrect: "✓ To'g'ri",
+                fbWrong: (ans) => `✗ Noto'g'ri. To'g'ri javob: ${ans}`,
+                fbInlineOk: "✓ To'g'ri",
+                fbInlineWrong: (ans) => `✗ To'g'ri: ${ans}`,
+                fbWritingOk: (ref) => `✓ Qabul qilindi. Namunaviy javob: ${ref}`,
+                fbWritingEmpty: (ref) => `✗ To'ldirilmagan. Namunaviy javob: ${ref}`,
+                fbEssayFull: (w, p, m) => `✓ Ajoyib! Yozilgan so'zlar: ${w}. Berilgan ball: ${p} / ${m}.`,
+                fbEssayPart: (w, p, m) => `Qisman ball: yozilgan so'zlar: ${w}. Berilgan ball: ${p} / ${m} (to'liq ball uchun 30+ so'z kerak).`,
+                fbEssayZero: (w, m) => `✗ Bajarilmagan. Yozilgan so'zlar: ${w}. Berilgan ball: 0 / ${m}.`
+            }
+        };
+
+        let currentLang = 'ru';
+        let hasStarted = false;
+        let lastResult = null;
+
+        // Нормализация строк для мягкой проверки (регистр, лишние пробелы, апострофы)
+        function norm(str) {
+            return (str || '')
+                .toString()
+                .trim()
+                .toLowerCase()
+                .replace(/[’‘]/g, "'")
+                .replace(/\s+/g, ' ');
+        }
+
+        // Данные всех 17 разделов теста
+        const sectionsData = [
+            {
+                id: 1,
+                title: "1. Complete the questions using a question word and the verb in brackets.",
+                type: "text_list",
+                items: [
+                    { id: "s1_1", label: "1.", after: "(do) in the evenings? I watch TV.", answer: ["what do you do"], displayAnswer: "What do you do", placeholder: "Question word + do you + verb" },
+                    { id: "s1_2", label: "2.", after: "(say) 'hello' in Spanish? 'Hola'.", answer: ["how do you say"], displayAnswer: "How do you say", placeholder: "Question word + do you + verb" },
+                    { id: "s1_3", label: "3.", after: "(get up) in the morning? At 6.30.", answer: ["when do you get up", "what time do you get up"], displayAnswer: "When do you get up", placeholder: "Question word + do you + verb" },
+                    { id: "s1_4", label: "4.", after: "(go) to school? To learn!", answer: ["why do you go"], displayAnswer: "Why do you go", placeholder: "Question word + do you + verb" },
+                    { id: "s1_5", label: "5.", after: "(go) to school with? My friends.", answer: ["who do you go"], displayAnswer: "Who do you go", placeholder: "Question word + do you + verb" },
+                    { id: "s1_6", label: "6.", after: "(relax)? At the weekends.", answer: ["when do you relax"], displayAnswer: "When do you relax", placeholder: "Question word + do you + verb" },
+                    { id: "s1_7", label: "7.", after: "(do) your homework? In my bedroom.", answer: ["where do you do"], displayAnswer: "Where do you do", placeholder: "Question word + do you + verb" }
+                ]
+            },
+            {
+                id: 2,
+                title: "2. Choose the correct words to complete the conversation.",
+                type: "dialogue_select",
+                lines: [
+                    {
+                        speaker: "Karl",
+                        parts: [
+                            "Where ",
+                            { id: "s2_1", options: ["was", "were"], answer: "were" },
+                            " you yesterday evening? You ",
+                            { id: "s2_2", options: ["wasn't", "weren't"], answer: "weren't" },
+                            " at the party!"
+                        ]
+                    },
+                    {
+                        speaker: "Heidi",
+                        parts: [
+                            "No, I ",
+                            { id: "s2_3", options: ["was", "were"], answer: "was" },
+                            " at home. ",
+                            { id: "s2_4", options: ["Was", "Were"], answer: "Was" },
+                            " the party good?"
+                        ]
+                    },
+                    {
+                        speaker: "Karl",
+                        parts: [
+                            "Yes, it ",
+                            { id: "s2_5", options: ["was", "were"], answer: "was" },
+                            " great! There ",
+                            { id: "s2_6", options: ["wasn't", "weren't"], answer: "weren't" },
+                            " many people there, but it ",
+                            { id: "s2_7", options: ["was", "were"], answer: "was" },
+                            " lots of fun!"
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 3,
+                title: "3. Complete the sentences with the past simple form of the verbs in the box.",
+                subtitle: "Verbs: ask, arrive, book (not), stop (not), understand (not), want",
+                type: "multi_gap",
+                items: [
+                    {
+                        num: "1.",
+                        parts: [
+                            "I ",
+                            { id: "s3_1a", answer: ["didn't understand", "did not understand"], displayAnswer: "didn't understand" },
+                            " the question so I ",
+                            { id: "s3_1b", answer: ["asked"], displayAnswer: "asked" },
+                            " the teacher."
+                        ]
+                    },
+                    {
+                        num: "2.",
+                        parts: [
+                            "We ",
+                            { id: "s3_2a", answer: ["wanted"], displayAnswer: "wanted" },
+                            " to stay in a tent, so we ",
+                            { id: "s3_2b", answer: ["didn't book", "did not book"], displayAnswer: "didn't book" },
+                            " a hotel."
+                        ]
+                    },
+                    {
+                        num: "3.",
+                        parts: [
+                            "The train ",
+                            { id: "s3_3a", answer: ["didn't stop", "did not stop"], displayAnswer: "didn't stop" },
+                            " at lots of stations, so we ",
+                            { id: "s3_3b", answer: ["arrived"], displayAnswer: "arrived" },
+                            " very early!"
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 4,
+                title: "4. Complete the adjectives by adding the missing letters.",
+                type: "text_inline",
+                items: [
+                    { id: "s4_1", num: "1.", before: "This is an am _ z _ _ g", after: "song!", answer: ["amazing"], displayAnswer: "amazing" },
+                    { id: "s4_2", num: "2.", before: "I like w _ _ _", after: "coffee. I put lots of milk in!", answer: ["warm"], displayAnswer: "warm" },
+                    { id: "s4_3", num: "3.", before: "Miley Cyrus is a f _ m _ _ _", after: "singer.", answer: ["famous"], displayAnswer: "famous" },
+                    { id: "s4_4", num: "4.", before: "P _ _ _", after: "people don't have a lot of money.", answer: ["poor"], displayAnswer: "poor" },
+                    { id: "s4_5", num: "5.", before: "Don't take the bus to work! It's very s _ _ w", after: ".", answer: ["slow"], displayAnswer: "slow" },
+                    { id: "s4_6", num: "6.", before: "My brother is very big and s _ r _ _ g", after: ".", answer: ["strong"], displayAnswer: "strong" }
+                ]
+            },
+            {
+                id: 5,
+                title: "5. Choose the correct answer (a, b or c).",
+                type: "radio",
+                items: [
+                    { id: "s5_1", q: "1. Sami ____ yoga in the evenings before bed.", options: ["A play", "B does", "C go"], answer: "B does" },
+                    { id: "s5_2", q: "2. Do you ____ basketball at school?", options: ["A play", "B do", "C go"], answer: "A play" },
+                    { id: "s5_3", q: "3. We ____ for a run at the weekends.", options: ["A do", "B go", "C have"], answer: "B go" },
+                    { id: "s5_4", q: "4. My sister ____ to the gym every day.", options: ["A does", "B goes", "C plays"], answer: "B goes" },
+                    { id: "s5_5", q: "5. Do you ____ tennis?", options: ["A do", "B play", "C go"], answer: "B play" },
+                    { id: "s5_6", q: "6. Let's ____ for a walk later.", options: ["A do", "B play", "C go"], answer: "C go" }
+                ]
+            },
+            {
+                id: 6,
+                title: "6. Complete the transport words by adding the missing letters.",
+                type: "text_inline",
+                items: [
+                    { id: "s6_1", num: "1.", before: "I go to the city by b _ _", after: ".", answer: ["bus"], displayAnswer: "bus" },
+                    { id: "s6_2", num: "2.", before: "Take a p _ _ n _", after: "from the airport.", answer: ["plane"], displayAnswer: "plane" },
+                    { id: "s6_3", num: "3.", before: "The t _ _ _ n", after: "to London takes two hours.", answer: ["train"], displayAnswer: "train" },
+                    { id: "s6_4", num: "4.", before: "Tara doesn't have a car. She has a b _ _ e", after: ".", answer: ["bike"], displayAnswer: "bike" },
+                    { id: "s6_5", num: "5.", before: "We sometimes take a b _ a _", after: "on the river.", answer: ["boat"], displayAnswer: "boat" },
+                    { id: "s6_6", num: "6.", before: "Can I use your c _ _", after: "?", answer: ["car"], displayAnswer: "car" },
+                    { id: "s6_7", num: "7.", before: "Many cities have a s _ _ w _ _", after: ".", answer: ["subway"], displayAnswer: "subway" },
+                    { id: "s6_8", num: "8.", before: "A t _ _ m", after: "is similar to a train.", answer: ["tram"], displayAnswer: "tram" }
+                ]
+            },
+            {
+                id: 7,
+                title: "7. Complete the conversation with the words in the box.",
+                subtitle: "Words: problem • hurts • got • poor • well",
+                type: "dialogue_select",
+                lines: [
+                    { speaker: "A", parts: ["Hi Helena. How are you?"] },
+                    { speaker: "B", parts: ["Not great, Rajesh."] },
+                    {
+                        speaker: "A",
+                        parts: [
+                            "Oh no! What's the ",
+                            { id: "s7_1", options: ["problem", "hurts", "got", "poor", "well"], answer: "problem" },
+                            "?"
+                        ]
+                    },
+                    {
+                        speaker: "B",
+                        parts: [
+                            "My leg ",
+                            { id: "s7_2", options: ["problem", "hurts", "got", "poor", "well"], answer: "hurts" },
+                            ". And I've ",
+                            { id: "s7_3", options: ["problem", "hurts", "got", "poor", "well"], answer: "got" },
+                            " a bad headache."
+                        ]
+                    },
+                    {
+                        speaker: "A",
+                        parts: [
+                            { id: "s7_4", options: ["problem", "hurts", "got", "poor", "well"], answer: "poor" },
+                            " you. Get ",
+                            { id: "s7_5", options: ["problem", "hurts", "got", "poor", "well"], answer: "well" },
+                            " soon."
+                        ]
+                    },
+                    { speaker: "B", parts: ["Thanks."] }
+                ]
+            },
+            {
+                id: 8,
+                title: "8. Put the sentences (A–E) in the correct order (1–5) to make a conversation.",
+                type: "order",
+                sentences: [
+                    "A: For today?",
+                    "B: It leaves at 6.10 in the morning.",
+                    "C: A return to Rome, please.",
+                    "D: OK, that's great. One ticket, please.",
+                    "E: No, tomorrow. What time's the first train?"
+                ],
+                items: [
+                    { id: "s8_1", label: "1st", answer: "C" },
+                    { id: "s8_2", label: "2nd", answer: "A" },
+                    { id: "s8_3", label: "3rd", answer: "E" },
+                    { id: "s8_4", label: "4th", answer: "B" },
+                    { id: "s8_5", label: "5th", answer: "D" }
+                ]
+            },
+            {
+                id: 9,
+                title: "9. Listen. Are the statements True (T) or False (F)?",
+                type: "tf",
+                items: [
+                    { id: "s9_1", q: "1. Shane plays sport every day.", answer: "FALSE" },
+                    { id: "s9_2", q: "2. Shane doesn't like healthy food.", answer: "TRUE" },
+                    { id: "s9_3", q: "3. Fiona doesn't do sports.", answer: "TRUE" },
+                    { id: "s9_4", q: "4. Rose does lots of exercise.", answer: "FALSE" },
+                    { id: "s9_5", q: "5. Sam eats lots of vegetables.", answer: "TRUE" }
+                ]
+            },
+            {
+                id: 10,
+                title: "10. Listen again. Choose the correct words to complete the sentences.",
+                type: "dialogue_select",
+                lines: [
+                    { speaker: "1", parts: ["Shane ", { id: "s10_1", options: ["can't", "can"], answer: "can't" }, " cook."] },
+                    { speaker: "2", parts: ["Fiona doesn't eat ", { id: "s10_2", options: ["meat", "vegetables"], answer: "meat" }, "."] },
+                    { speaker: "3", parts: ["Fiona ", { id: "s10_3", options: ["walks", "runs"], answer: "walks" }, " a lot."] },
+                    { speaker: "4", parts: ["Rose ", { id: "s10_4", options: ["sits down", "stands up"], answer: "sits down" }, " a lot."] },
+                    { speaker: "5", parts: ["Sam goes for a run in the ", { id: "s10_5", options: ["mornings", "evenings"], answer: "mornings" }, "."] }
+                ]
+            },
+            {
+                id: 11,
+                title: "11. Listen. Complete the sentences with ONE word.",
+                type: "text_inline",
+                items: [
+                    { id: "s11_1", num: "1.", before: "Emily went to the cinema with her", after: ".", answer: ["sister"], displayAnswer: "sister" },
+                    { id: "s11_2", num: "2.", before: "On Sunday, she went to the", after: ".", answer: ["supermarket"], displayAnswer: "supermarket" },
+                    { id: "s11_3", num: "3.", before: "Pete was at", after: "on Friday.", answer: ["home"], displayAnswer: "home" },
+                    { id: "s11_4", num: "4.", before: "Pete had", after: "with his parents on Saturday.", answer: ["dinner"], displayAnswer: "dinner" },
+                    { id: "s11_5", num: "5.", before: "Pete bought a new", after: "at the shopping centre.", answer: ["bike"], displayAnswer: "bike" }
+                ]
+            },
+            {
+                id: 12,
+                story: "My name is Dan and I am from Australia. My friend John was born in Australia too. He stopped work when he was sixty. His wife Margaret paints pictures for her friends. She paints flowers and animals, not houses. My neighbours Yiannis and Sophia are from Greece. Yiannis loves sports and swims every week. Sophia was a teacher in Greece, but she didn't have a job in Australia. They live in the house next to mine.",
+                title: "12. Read the text. Complete the sentences with ONE word from the text.",
+                type: "text_inline",
+                items: [
+                    { id: "s12_1", num: "1.", before: "Dan is from", after: ".", answer: ["australia"], displayAnswer: "Australia" },
+                    { id: "s12_2", num: "2.", before: "John stopped work when he was", after: ".", answer: ["sixty", "60"], displayAnswer: "sixty (60)" },
+                    { id: "s12_3", num: "3.", before: "Margaret paints pictures for her", after: ".", answer: ["friends"], displayAnswer: "friends" },
+                    { id: "s12_4", num: "4.", before: "Yiannis and Sophia are from", after: ".", answer: ["greece"], displayAnswer: "Greece" },
+                    { id: "s12_5", num: "5.", before: "Sophia was a", after: ".", answer: ["teacher"], displayAnswer: "teacher" }
+                ]
+            },
+            {
+                id: 13,
+                story: "My name is Dan and I am from Australia. My friend John was born in Australia too. He stopped work when he was sixty. His wife Margaret paints pictures for her friends. She paints flowers and animals, not houses. My neighbours Yiannis and Sophia are from Greece. Yiannis loves sports and swims every week. Sophia was a teacher in Greece, but she didn't have a job in Australia. They live in the house next to mine.",
+                title: "13. Read the text again. Are the statements True (T) or False (F)?",
+                type: "tf",
+                items: [
+                    { id: "s13_1", q: "1. John was born in Australia.", answer: "TRUE" },
+                    { id: "s13_2", q: "2. Margaret paints houses.", answer: "FALSE" },
+                    { id: "s13_3", q: "3. Yiannis doesn't enjoy sports.", answer: "FALSE" },
+                    { id: "s13_4", q: "4. Sophia didn't have a job in Australia.", answer: "TRUE" },
+                    { id: "s13_5", q: "5. Yiannis and Sophia live far from Dan.", answer: "FALSE" }
+                ]
+            },
+            {
+                id: 14,
+                title: "14. Read the text. Complete the sentences with the correct names.",
+                subtitle: "Names: Olga • Terry • Sandra • Willem",
+                type: "dialogue_select",
+                lines: [
+                    { speaker: "1", parts: [{ id: "s14_1", options: ["Olga", "Terry", "Sandra", "Willem"], answer: "Terry" }, " travelled with lots of other people."] },
+                    { speaker: "2", parts: [{ id: "s14_2", options: ["Olga", "Terry", "Sandra", "Willem"], answer: "Olga" }, " cooked healthy meals."] },
+                    { speaker: "3", parts: [{ id: "s14_3", options: ["Olga", "Terry", "Sandra", "Willem"], answer: "Olga" }, " stayed at different hotels."] },
+                    { speaker: "4", parts: [{ id: "s14_4", options: ["Olga", "Terry", "Sandra", "Willem"], answer: "Terry" }, " didn't spend lots of money."] },
+                    { speaker: "5", parts: [{ id: "s14_5", options: ["Olga", "Terry", "Sandra", "Willem"], answer: "Sandra" }, " stayed by the sea."] }
+                ]
+            },
+            {
+                id: 15,
+                title: "15. Read the text again. Are the statements True (T) or False (F)?",
+                type: "tf",
+                items: [
+                    { id: "s15_1", q: "1. Olga ate lunch at hotels.", answer: "FALSE" },
+                    { id: "s15_2", q: "2. Terry slept in an apartment.", answer: "FALSE" },
+                    { id: "s15_3", q: "3. Terry travelled in lots of ways.", answer: "TRUE" },
+                    { id: "s15_4", q: "4. Sandra swam a lot.", answer: "TRUE" },
+                    { id: "s15_5", q: "5. Willem didn't eat at a restaurant.", answer: "FALSE" }
+                ]
+            },
+            {
+                id: 16,
+                title: "16. Correct the bold parts of the sentences.",
+                subtitle: "Введите исправленные предложения ниже.",
+                type: "writing_sentences",
+                items: [
+                    { id: "s16_1", q: "1. Jose went home and made dinner", ref: "José went home and made dinner." },
+                    { id: "s16_2", q: "2. Yesterday, Kai went for a run and he had a shower.", ref: "Yesterday, Kai went for a run and he had a shower." },
+                    { id: "s16_3", q: "3. Andre comes from Paris. He likes the city.", ref: "Andre comes from Paris. He likes the city." },
+                    { id: "s16_4", q: "4. Ying wanted to have a barbecue and it was very cold.", ref: "Ying wanted to have a barbecue, but it was very cold." },
+                    { id: "s16_5", q: "5. Anita bought some fish", ref: "Anita bought some fish." }
+                ]
+            },
+            {
+                id: 17,
+                title: "17. Write a blog post about being healthy. Write about 50 words.",
+                subtitle: "За этот раздел начисляется до 15 баллов (от 30 слов — полный балл).",
+                type: "essay",
+                idField: "s17_essay",
+                maxPoints: 15
+            }
+        ];
+
+        // Состояние приложения
+        let currentSectionIndex = 0;
+        let isFinished = false;
+        let timeLeft = 60 * 60; // 60 минут в секундах
+        let timerInterval = null;
+        const userAnswers = {};
+
+        // Инициализация (таймер НЕ запускается до нажатия «Начать»)
+        function init() {
+            renderDots();
+            renderSections();
+            applyLanguage();
+        }
+
+        // Переключение языка интерфейса (RU / UZ)
+        function setLanguage(lang) {
+            currentLang = lang;
+            applyLanguage();
+        }
+
+        function applyLanguage() {
+            const t = i18n[currentLang];
+
+            document.querySelectorAll('[data-lang-btn]').forEach(btn => {
+                const active = btn.getAttribute('data-lang-btn') === currentLang;
+                btn.className = active
+                    ? "px-3 py-1.5 rounded-lg transition cursor-pointer bg-aura-600 text-white shadow-sm"
+                    : "px-3 py-1.5 rounded-lg transition cursor-pointer text-aura-800 hover:bg-aura-100";
+                if (btn.closest('#start-screen')) {
+                    btn.className = active
+                        ? "px-4 py-2 rounded-xl transition cursor-pointer bg-aura-600 text-white shadow-sm"
+                        : "px-4 py-2 rounded-xl transition cursor-pointer text-aura-800 hover:bg-aura-100";
+                }
+            });
+
+            document.getElementById('header-subtitle').textContent = t.headerSubtitle;
+            document.getElementById('start-subtitle').textContent = t.startSubtitle;
+            document.getElementById('rule-timer-title').textContent = t.ruleTimerTitle;
+            document.getElementById('rule-timer-desc').textContent = t.ruleTimerDesc;
+            document.getElementById('rule-order-title').textContent = t.ruleOrderTitle;
+            document.getElementById('rule-order-desc').textContent = t.ruleOrderDesc;
+            document.getElementById('rule-score-title').textContent = t.ruleScoreTitle;
+            document.getElementById('rule-gold').textContent = t.ruleGold;
+            document.getElementById('rule-green').textContent = t.ruleGreen;
+            document.getElementById('rule-red').textContent = t.ruleRed;
+            document.getElementById('start-btn').textContent = t.startBtn;
+
+            document.getElementById('dots-label').textContent = t.dotsLabel;
+            document.getElementById('section-indicator').textContent = t.sectionIndicator(currentSectionIndex + 1, sectionsData.length);
+            document.getElementById('prev-btn-text').textContent = t.prevBtn;
+            document.getElementById('next-btn-text').textContent = t.nextBtn;
+            document.getElementById('bottom-finish-text').textContent = t.finishBtn;
+            document.getElementById('restart-header-btn').textContent = t.restartBtn;
+            document.getElementById('restart-banner-btn').textContent = t.restartBtn;
+
+            document.getElementById('modal-title').textContent = t.modalTitle;
+            document.getElementById('modal-desc').textContent = t.modalDesc;
+            document.getElementById('modal-cancel-btn').textContent = t.modalCancel;
+            document.getElementById('modal-confirm-btn').textContent = t.modalConfirm;
+
+            document.getElementById('result-subtitle').textContent = t.resultSubtitle;
+            document.getElementById('legend-gold').innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-300"></span> ${t.legendGold}`;
+            document.getElementById('legend-green').innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-300"></span> ${t.legendGreen}`;
+            document.getElementById('legend-red').innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-rose-300"></span> ${t.legendRed}`;
+
+            const wcLabel = document.getElementById('essay-wc-label');
+            const wcGoal = document.getElementById('essay-wc-goal');
+            if (wcLabel) wcLabel.textContent = t.wordCountLabel;
+            if (wcGoal) wcGoal.textContent = t.wordCountGoal;
+
+            if (isFinished && lastResult) {
+                document.getElementById('result-points').textContent = t.pointsText(lastResult.earned, lastResult.total);
+                if (lastResult.percent >= 80) {
+                    document.getElementById('result-badge').textContent = t.badgeGold;
+                    document.getElementById('result-title').textContent = t.titleGold;
+                } else if (lastResult.percent >= 60) {
+                    document.getElementById('result-badge').textContent = t.badgeGreen;
+                    document.getElementById('result-title').textContent = t.titleGreen;
+                } else {
+                    document.getElementById('result-badge').textContent = t.badgeRed;
+                    document.getElementById('result-title').textContent = t.titleRed;
+                }
+            }
+        }
+
+        // Запуск теста по кнопке «Начать» / «Boshlash»
+        function startTest() {
+            hasStarted = true;
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('app-header').classList.remove('hidden');
+            document.getElementById('test-main').classList.remove('hidden');
+            showSection(0);
+            startTimer();
+        }
+
+        // Сохранение ответов в объект состояния
+        function saveAnswer(id, val) {
+            userAnswers[id] = val;
+        }
+
+        function handleEssayInput(el) {
+            const val = el.value;
+            saveAnswer(el.dataset.id, val);
+            const words = val.trim() ? val.trim().split(/\s+/).filter(Boolean).length : 0;
+            const counter = document.getElementById('essay-word-count');
+            if (counter) counter.textContent = words;
+        }
+
+        // Восстановление всех сохранённых ответов в полях текущего раздела
+        function restoreSectionAnswers() {
+            document.querySelectorAll('input[data-id], select[data-id], textarea[data-id]').forEach(el => {
+                const id = el.dataset.id;
+                if (Object.prototype.hasOwnProperty.call(userAnswers, id)) {
+                    el.value = userAnswers[id];
+                    if (el.tagName === 'TEXTAREA' && id === 's17_essay') {
+                        const words = el.value.trim() ? el.value.trim().split(/\s+/).filter(Boolean).length : 0;
+                        const counter = document.getElementById('essay-word-count');
+                        if (counter) counter.textContent = words;
+                    }
+                }
+            });
+            document.querySelectorAll('input[type="radio"]').forEach(el => {
+                const name = el.name;
+                if (Object.prototype.hasOwnProperty.call(userAnswers, name)) {
+                    el.checked = (el.value === userAnswers[name]);
+                }
+            });
+        }
+
+        // Навигация между разделами с сохранением всех ответов
+        function showSection(index) {
+            currentSectionIndex = index;
+            sectionsData.forEach((_, idx) => {
+                const card = document.getElementById(`section-card-${idx}`);
+                if (card) card.classList.toggle('hidden', !isFinished && idx !== index);
+            });
+            restoreSectionAnswers();
+            updateDotsStyle();
+        }
+
+        function updateDotsStyle() {
+            const t = i18n[currentLang];
+            sectionsData.forEach((_, idx) => {
+                const dot = document.getElementById(`dot-${idx}`);
+                if (!dot) return;
+                if (isFinished || idx < currentSectionIndex) {
+                    dot.className = "flex-shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[11px] sm:text-xs font-bold select-none transition-all duration-300 bg-aura-500 text-white shadow-sm";
+                } else if (idx === currentSectionIndex) {
+                    dot.className = "flex-shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs sm:text-sm font-extrabold select-none transition-all duration-300 bg-white text-aura-700 border-2 border-aura-600 dot-active";
+                } else {
+                    dot.className = "flex-shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[11px] sm:text-xs font-bold select-none transition-all duration-300 bg-slate-200 text-slate-500";
+                }
+            });
+            document.getElementById('section-indicator').textContent = t.sectionIndicator(currentSectionIndex + 1, sectionsData.length);
+            document.getElementById('progress-bar').style.width = `${((currentSectionIndex + 1) / sectionsData.length) * 100}%`;
+        }
+
+        // Отрисовка всех разделов
+        function renderSections() {
+            const container = document.getElementById('sections-container');
+            container.innerHTML = '';
+
+            sectionsData.forEach((sec, idx) => {
+                const card = document.createElement('div');
+                card.id = `section-card-${idx}`;
+                card.className = "hidden bg-white rounded-2xl border border-aura-100 shadow-sm overflow-hidden fade-in";
+
+                // Заголовок раздела
+                let html = `
+                    <div class="bg-gradient-to-r from-aura-600 to-aura-500 px-5 sm:px-7 py-4 text-white">
+                        <h2 class="text-lg sm:text-xl font-bold leading-snug">${sec.title}</h2>
+                        ${sec.subtitle ? `<p class="text-aura-50 text-xs sm:text-sm mt-1.5 font-medium bg-white/15 inline-block px-3 py-1 rounded-lg">${sec.subtitle}</p>` : ''}
+                    </div>
+                    <div class="p-5 sm:p-7 space-y-4">
+                `;
+
+                if (sec.story) {
+                    html += `<p class="p-4 rounded-xl bg-aura-50 border border-aura-200 leading-relaxed text-slate-800">${sec.story}</p>`;
+                }
+
+                if (sec.type === "text_list") {
+                    sec.items.forEach(item => {
+                        html += `
+                            <div id="wrap-${item.id}" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 transition">
+                                <div class="flex flex-wrap items-center gap-2 text-sm sm:text-base">
+                                    <span class="font-bold text-aura-700">${item.label}</span>
+                                    <input type="text" data-id="${item.id}" oninput="saveAnswer('${item.id}', this.value)"
+                                        placeholder="${item.placeholder || 'Введите ответ'}"
+                                        class="border border-aura-200 bg-white rounded-lg px-3 py-1.5 text-sm sm:text-base w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-aura-500 focus:border-aura-500 transition">
+                                    <span class="text-slate-700">${item.after}</span>
+                                </div>
+                                <div id="fb-${item.id}" class="hidden mt-2 text-xs sm:text-sm font-semibold"></div>
+                            </div>
+                        `;
+                    });
+                } else if (sec.type === "dialogue_select") {
+                    sec.lines.forEach(line => {
+                        let lineHtml = `<span class="font-bold text-aura-800 mr-1">${line.speaker}:</span> `;
+                        line.parts.forEach(p => {
+                            if (typeof p === 'string') {
+                                lineHtml += `<span class="text-slate-700">${p}</span>`;
+                            } else {
+                                const opts = p.options.map(o => `<option value="${o}">${o}</option>`).join('');
+                                lineHtml += `
+                                    <span class="inline-flex flex-col align-middle mx-1 my-1">
+                                        <select data-id="${p.id}" onchange="saveAnswer('${p.id}', this.value)"
+                                            class="border border-aura-300 bg-aura-50/60 text-slate-900 font-medium rounded-lg px-2.5 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-aura-500 cursor-pointer">
+                                            <option value="">— выберите —</option>
+                                            ${opts}
+                                        </select>
+                                        <span id="fb-${p.id}" class="hidden text-[11px] font-bold mt-0.5"></span>
+                                    </span>
+                                `;
+                            }
+                        });
+                        html += `<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 leading-relaxed text-sm sm:text-base">${lineHtml}</div>`;
+                    });
+                } else if (sec.type === "multi_gap") {
+                    sec.items.forEach(item => {
+                        let rowHtml = `<span class="font-bold text-aura-700 mr-1">${item.num}</span> `;
+                        item.parts.forEach(p => {
+                            if (typeof p === 'string') {
+                                rowHtml += `<span class="text-slate-700">${p}</span>`;
+                            } else {
+                                rowHtml += `
+                                    <span class="inline-flex flex-col align-middle mx-1 my-1">
+                                        <input type="text" data-id="${p.id}" oninput="saveAnswer('${p.id}', this.value)"
+                                            placeholder="глагол..."
+                                            class="border border-aura-200 bg-white rounded-lg px-2.5 py-1 text-sm w-40 focus:outline-none focus:ring-2 focus:ring-aura-500 transition">
+                                        <span id="fb-${p.id}" class="hidden text-[11px] font-bold mt-0.5"></span>
+                                    </span>
+                                `;
+                            }
+                        });
+                        html += `<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 leading-relaxed text-sm sm:text-base">${rowHtml}</div>`;
+                    });
+                } else if (sec.type === "text_inline") {
+                    sec.items.forEach(item => {
+                        html += `
+                            <div id="wrap-${item.id}" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 transition">
+                                <div class="flex flex-wrap items-center gap-2 text-sm sm:text-base">
+                                    <span class="font-bold text-aura-700">${item.num}</span>
+                                    <span class="text-slate-700">${item.before}</span>
+                                    <input type="text" data-id="${item.id}" oninput="saveAnswer('${item.id}', this.value)"
+                                        placeholder="..."
+                                        class="border border-aura-200 bg-white rounded-lg px-3 py-1 text-sm sm:text-base w-36 sm:w-44 focus:outline-none focus:ring-2 focus:ring-aura-500 transition">
+                                    <span class="text-slate-700">${item.after}</span>
+                                </div>
+                                <div id="fb-${item.id}" class="hidden mt-2 text-xs sm:text-sm font-semibold"></div>
+                            </div>
+                        `;
+                    });
+                } else if (sec.type === "radio") {
+                    sec.items.forEach(item => {
+                        const optsHtml = item.options.map(opt => `
+                            <label class="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-aura-50 cursor-pointer transition text-sm font-medium">
+                                <input type="radio" name="${item.id}" value="${opt}" onchange="saveAnswer('${item.id}', this.value)" class="accent-aura-600 w-4 h-4">
+                                <span>${opt}</span>
+                            </label>
+                        `).join('');
+                        html += `
+                            <div id="wrap-${item.id}" class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 transition">
+                                <p class="font-semibold text-slate-800 mb-3 text-sm sm:text-base">${item.q}</p>
+                                <div class="flex flex-wrap gap-2.5">${optsHtml}</div>
+                                <div id="fb-${item.id}" class="hidden mt-2.5 text-xs sm:text-sm font-semibold"></div>
+                            </div>
+                        `;
+                    });
+                } else if (sec.type === "order") {
+                    html += `<div class="bg-aura-50/70 border border-aura-200 rounded-xl p-4 space-y-1.5 text-sm text-slate-700 mb-4">`;
+                    sec.sentences.forEach(s => { html += `<p class="font-medium">${s}</p>`; });
+                    html += `</div>`;
+                    sec.items.forEach(item => {
+                        const opts = ["A", "B", "C", "D", "E"].map(l => `<option value="${l}">${l}</option>`).join('');
+                        html += `
+                            <div id="wrap-${item.id}" class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 transition">
+                                <span class="font-bold text-aura-800 text-sm sm:text-base">${item.label} sentence:</span>
+                                <div class="flex items-center gap-3">
+                                    <select data-id="${item.id}" onchange="saveAnswer('${item.id}', this.value)"
+                                        class="border border-aura-300 bg-white rounded-lg px-3 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-aura-500 cursor-pointer">
+                                        <option value="">—</option>
+                                        ${opts}
+                                    </select>
+                                    <span id="fb-${item.id}" class="hidden text-xs sm:text-sm font-bold"></span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                } else if (sec.type === "tf") {
+                    sec.items.forEach(item => {
+                        html += `
+                            <div id="wrap-${item.id}" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-slate-200 bg-slate-50/50 transition">
+                                <p class="font-medium text-slate-800 text-sm sm:text-base">${item.q}</p>
+                                <div class="flex items-center gap-2 flex-shrink-0">
+                                    <label class="px-4 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-aura-50 cursor-pointer text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+                                        <input type="radio" name="${item.id}" value="TRUE" onchange="saveAnswer('${item.id}', this.value)" class="accent-aura-600"> TRUE
+                                    </label>
+                                    <label class="px-4 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-aura-50 cursor-pointer text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+                                        <input type="radio" name="${item.id}" value="FALSE" onchange="saveAnswer('${item.id}', this.value)" class="accent-aura-600"> FALSE
+                                    </label>
+                                </div>
+                            </div>
+                            <div id="fb-${item.id}" class="hidden -mt-2 mb-1 px-2 text-xs sm:text-sm font-semibold"></div>
+                        `;
+                    });
+                } else if (sec.type === "writing_sentences") {
+                    sec.items.forEach(item => {
+                        html += `
+                            <div id="wrap-${item.id}" class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 transition space-y-2">
+                                <p class="font-semibold text-slate-800 text-sm sm:text-base">${item.q}</p>
+                                <input type="text" data-id="${item.id}" oninput="saveAnswer('${item.id}', this.value)"
+                                    placeholder="Введите исправленное предложение..."
+                                    class="w-full border border-aura-200 bg-white rounded-lg px-3.5 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-aura-500 transition">
+                                <div id="fb-${item.id}" class="hidden text-xs sm:text-sm font-semibold"></div>
+                            </div>
+                        `;
+                    });
+                } else if (sec.type === "essay") {
+                    html += `
+                        <div id="wrap-${sec.idField}" class="space-y-3">
+                            <textarea data-id="${sec.idField}" rows="6" oninput="handleEssayInput(this)"
+                                placeholder="Write your blog post about being healthy (around 50 words)..."
+                                class="w-full border border-aura-200 bg-slate-50/40 rounded-xl p-4 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-aura-500 focus:bg-white transition"></textarea>
+                            <div class="flex items-center justify-between text-xs sm:text-sm font-medium text-slate-600">
+                                <span><span id="essay-wc-label">${i18n[currentLang].wordCountLabel}</span> <strong id="essay-word-count" class="text-aura-700">0</strong></span>
+                                <span id="essay-wc-goal" class="text-slate-400">${i18n[currentLang].wordCountGoal}</span>
+                            </div>
+                            <div id="fb-${sec.idField}" class="hidden"></div>
+                        </div>
+                    `;
+                }
+
+                html += `</div>`;
+                card.innerHTML = html;
+                container.appendChild(card);
+            });
+        }
+
+        // Кружки прогресса (некликабельные)
+        function renderDots() {
+            document.getElementById('section-dots').innerHTML = sectionsData
+                .map((_, idx) => `<div id="dot-${idx}">${idx + 1}</div>`)
+                .join('');
+            updateDotsStyle();
+        }
+
+        // Таймер
+        function updateTimerDisplay() {
+            const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+            const sec = String(timeLeft % 60).padStart(2, '0');
+            document.getElementById('timer-display').textContent = `${m}:${sec}`;
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            const endTime = Date.now() + timeLeft * 1000;
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                timeLeft = Math.max(0, Math.round((endTime - Date.now()) / 1000));
+                updateTimerDisplay();
+                if (timeLeft === 0) finishTest();
+            }, 1000);
+        }
+
+        // Навигация между разделами с сохранением всех ответов
+        function showSection(index) {
+            currentSectionIndex = index;
+            sectionsData.forEach((_, idx) => {
+                const card = document.getElementById(`section-card-${idx}`);
+                if (card) card.classList.toggle('hidden', !isFinished && idx !== index);
+            });
+            restoreSectionAnswers();
+            updateDotsStyle();
+
+            const isFirst = index === 0;
+            const isLast = index === sectionsData.length - 1;
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const bottomFinish = document.getElementById('bottom-finish-btn');
+
+            if (isFinished) {
+                prevBtn.classList.add('hidden');
+                prevBtn.classList.remove('flex');
+                nextBtn.classList.add('hidden');
+                bottomFinish.classList.add('hidden');
+                bottomFinish.classList.remove('flex');
+            } else {
+                if (isFirst) {
+                    prevBtn.classList.add('hidden');
+                    prevBtn.classList.remove('flex');
+                } else {
+                    prevBtn.classList.remove('hidden');
+                    prevBtn.classList.add('flex');
+                }
+
+                if (isLast) {
+                    nextBtn.classList.add('hidden');
+                    bottomFinish.classList.remove('hidden');
+                    bottomFinish.classList.add('flex');
+                } else {
+                    nextBtn.classList.remove('hidden');
+                    bottomFinish.classList.add('hidden');
+                    bottomFinish.classList.remove('flex');
+                }
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function prevSection() {
+            if (isFinished) return;
+            if (currentSectionIndex > 0) {
+                showSection(currentSectionIndex - 1);
+            }
+        }
+
+        function nextSection() {
+            if (isFinished) return;
+            if (currentSectionIndex < sectionsData.length - 1) {
+                showSection(currentSectionIndex + 1);
+            }
+        }
+
+        // Модальное окно Финиша
+        function openFinishModal() {
+            const modal = document.getElementById('finish-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closeFinishModal() {
+            const modal = document.getElementById('finish-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Завершение и подсчёт всех баллов
+        function finishTest() {
+            closeFinishModal();
+            isFinished = true;
+            clearInterval(timerInterval);
+
+            const t = i18n[currentLang];
+            document.getElementById('restart-header-btn').classList.remove('hidden');
+            document.getElementById('prev-btn').classList.add('hidden');
+            document.getElementById('prev-btn').classList.remove('flex');
+            document.getElementById('next-btn').classList.add('hidden');
+            document.getElementById('bottom-finish-btn').classList.add('hidden');
+            document.getElementById('bottom-finish-btn').classList.remove('flex');
+
+            // Показываем все 17 разделов для подробного разбора
+            sectionsData.forEach((_, idx) => {
+                const card = document.getElementById(`section-card-${idx}`);
+                if (card) card.classList.remove('hidden');
+            });
+            updateDotsStyle();
+
+            // Блокируем все поля ввода
+            document.querySelectorAll('input, select, textarea').forEach(el => el.disabled = true);
+
+            let totalPoints = 0;
+            let earnedPoints = 0;
+
+            sectionsData.forEach(sec => {
+                if (sec.type === "text_list" || sec.type === "text_inline") {
+                    sec.items.forEach(item => {
+                        totalPoints++;
+                        const raw = userAnswers[item.id] || '';
+                        const ok = item.anyNonEmpty ? norm(raw).length > 0 : item.answer.some(a => norm(raw) === norm(a));
+                        if (ok) earnedPoints++;
+                        markFeedback(item.id, ok, item.displayAnswer);
+                    });
+                } else if (sec.type === "dialogue_select") {
+                    sec.lines.forEach(line => {
+                        line.parts.forEach(p => {
+                            if (typeof p === 'object') {
+                                totalPoints++;
+                                const ok = norm(userAnswers[p.id]) === norm(p.answer);
+                                if (ok) earnedPoints++;
+                                markInlineFeedback(p.id, ok, p.answer);
+                            }
+                        });
+                    });
+                } else if (sec.type === "multi_gap") {
+                    sec.items.forEach(item => {
+                        item.parts.forEach(p => {
+                            if (typeof p === 'object') {
+                                totalPoints++;
+                                const ok = p.answer.some(a => norm(userAnswers[p.id]) === norm(a));
+                                if (ok) earnedPoints++;
+                                markInlineFeedback(p.id, ok, p.displayAnswer);
+                            }
+                        });
+                    });
+                } else if (sec.type === "radio" || sec.type === "order" || sec.type === "tf") {
+                    sec.items.forEach(item => {
+                        totalPoints++;
+                        const ok = norm(userAnswers[item.id]) === norm(item.answer);
+                        if (ok) earnedPoints++;
+                        markFeedback(item.id, ok, item.answer);
+                    });
+                } else if (sec.type === "writing_sentences") {
+                    sec.items.forEach(item => {
+                        totalPoints++;
+                        const hasText = norm(userAnswers[item.id]).length >= 5;
+                        if (hasText) earnedPoints++;
+                        markWritingFeedback(item.id, hasText, item.ref);
+                    });
+                } else if (sec.type === "essay") {
+                    totalPoints += sec.maxPoints;
+                    const text = (userAnswers[sec.idField] || '').trim();
+                    const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+                    let pts = 0;
+                    if (words >= 30) pts = sec.maxPoints;
+                    else if (words >= 15) pts = 10;
+                    else if (words >= 5) pts = 5;
+                    earnedPoints += pts;
+
+                    const fb = document.getElementById(`fb-${sec.idField}`);
+                    fb.classList.remove('hidden');
+                    if (pts === sec.maxPoints) {
+                        fb.className = "mt-2 text-xs sm:text-sm font-semibold p-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200";
+                        fb.textContent = t.fbEssayFull(words, pts, sec.maxPoints);
+                    } else if (pts > 0) {
+                        fb.className = "mt-2 text-xs sm:text-sm font-semibold p-3 rounded-xl bg-amber-50 text-amber-700 border border-amber-200";
+                        fb.textContent = t.fbEssayPart(words, pts, sec.maxPoints);
+                    } else {
+                        fb.className = "mt-2 text-xs sm:text-sm font-semibold p-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200";
+                        fb.textContent = t.fbEssayZero(words, sec.maxPoints);
+                    }
+                }
+            });
+
+            const percent = Math.round((earnedPoints / totalPoints) * 100);
+            lastResult = { earned: earnedPoints, total: totalPoints, percent };
+
+            const banner = document.getElementById('result-banner');
+            const title = document.getElementById('result-title');
+            const badge = document.getElementById('result-badge');
+            document.getElementById('result-percent').textContent = `${percent}%`;
+            document.getElementById('result-points').textContent = t.pointsText(earnedPoints, totalPoints);
+
+            banner.classList.remove('hidden', 'gold-gradient', 'bg-emerald-600', 'bg-rose-600');
+            if (percent >= 80) {
+                banner.classList.add('gold-gradient');
+                badge.textContent = t.badgeGold;
+                title.textContent = t.titleGold;
+            } else if (percent >= 60) {
+                banner.classList.add('bg-emerald-600');
+                badge.textContent = t.badgeGreen;
+                title.textContent = t.titleGreen;
+            } else {
+                banner.classList.add('bg-rose-600');
+                badge.textContent = t.badgeRed;
+                title.textContent = t.titleRed;
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function markFeedback(id, ok, correctText) {
+            const t = i18n[currentLang];
+            const wrap = document.getElementById(`wrap-${id}`);
+            const fb = document.getElementById(`fb-${id}`);
+            if (wrap) {
+                wrap.classList.remove('border-slate-200', 'bg-slate-50/50');
+                wrap.classList.add(ok ? 'border-emerald-400' : 'border-rose-400', ok ? 'bg-emerald-50/60' : 'bg-rose-50/60');
+            }
+            if (fb) {
+                fb.classList.remove('hidden');
+                if (ok) {
+                    fb.className = "mt-2 text-xs sm:text-sm font-semibold text-emerald-700";
+                    fb.textContent = t.fbCorrect;
+                } else {
+                    fb.className = "mt-2 text-xs sm:text-sm font-semibold text-rose-700";
+                    fb.textContent = t.fbWrong(correctText);
+                }
+            }
+        }
+
+        function markInlineFeedback(id, ok, correctText) {
+            const t = i18n[currentLang];
+            const el = document.querySelector(`[data-id="${id}"]`);
+            const fb = document.getElementById(`fb-${id}`);
+            if (el) {
+                el.classList.remove('border-aura-300', 'border-aura-200', 'bg-white', 'bg-aura-50/60');
+                el.classList.add(ok ? 'border-emerald-500' : 'border-rose-500', ok ? 'bg-emerald-50' : 'bg-rose-50', ok ? 'text-emerald-800' : 'text-rose-800');
+            }
+            if (fb) {
+                fb.classList.remove('hidden');
+                if (ok) {
+                    fb.className = "text-[11px] font-bold mt-0.5 text-emerald-700";
+                    fb.textContent = t.fbInlineOk;
+                } else {
+                    fb.className = "text-[11px] font-bold mt-0.5 text-rose-700";
+                    fb.textContent = t.fbInlineWrong(correctText);
+                }
+            }
+        }
+
+        function markWritingFeedback(id, hasText, ref) {
+            const t = i18n[currentLang];
+            const wrap = document.getElementById(`wrap-${id}`);
+            const fb = document.getElementById(`fb-${id}`);
+            if (wrap) {
+                wrap.classList.remove('border-slate-200', 'bg-slate-50/50');
+                wrap.classList.add(hasText ? 'border-emerald-400' : 'border-rose-400', hasText ? 'bg-emerald-50/60' : 'bg-rose-50/60');
+            }
+            if (fb) {
+                fb.classList.remove('hidden');
+                if (hasText) {
+                    fb.className = "text-xs sm:text-sm font-semibold text-emerald-700";
+                    fb.textContent = t.fbWritingOk(ref);
+                } else {
+                    fb.className = "text-xs sm:text-sm font-semibold text-rose-700";
+                    fb.textContent = t.fbWritingEmpty(ref);
+                }
+            }
+        }
+
+        // Полный сброс теста с возвратом на стартовый экран
+        function restartTest() {
+            isFinished = false;
+            hasStarted = false;
+            lastResult = null;
+            timeLeft = 60 * 60;
+            currentSectionIndex = 0;
+            clearInterval(timerInterval);
+            Object.keys(userAnswers).forEach(k => delete userAnswers[k]);
+
+            document.getElementById('result-banner').classList.add('hidden');
+            document.getElementById('restart-header-btn').classList.add('hidden');
+            document.getElementById('app-header').classList.add('hidden');
+            document.getElementById('test-main').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+
+            renderDots();
+            renderSections();
+            applyLanguage();
+            updateTimerDisplay();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
